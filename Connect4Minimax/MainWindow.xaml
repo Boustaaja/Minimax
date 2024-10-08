@@ -123,12 +123,12 @@
             <Ellipse Grid.Row="5" Grid.Column="6" Stroke="Black" Fill="Black" Height="80" Width="80" Margin="8"
              MouseEnter="Ellipse_MouseEnter" MouseLeave="Ellipse_MouseLeave" MouseLeftButtonDown="Ellipse_MouseLeftButtonDown"/>
         </Grid>
-        <TextBlock x:Name="TBTurn" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,36,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="700" Height="68" FontSize="40" FontWeight="Bold" FontFamily="Cascadia Code" Text="Sinun vuorosi" Foreground="Coral"/>
-        <Button x:Name="NewGame" Content="NEW GAME" HorizontalAlignment="Center" VerticalAlignment="Center" Height="111" Width="380" FontFamily="Cascadia Code" FontWeight="Bold" FontSize="48" Background="#FFF3E068" Click="NewGame_clicked">
+        <TextBlock x:Name="TBTurn" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,36,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="700" Height="68" FontSize="40" FontWeight="Bold" Text="Sinun vuorosi" Foreground="Coral"/>
+        <Button x:Name="NewGame" Content="NEW GAME" HorizontalAlignment="Center" VerticalAlignment="Center" Height="111" Width="380" FontWeight="Bold" FontSize="48" Background="#FFF3E068" Click="NewGame_clicked">
             <Button.Effect>
                 <DropShadowEffect BlurRadius="20" Color="#FFE3CB60" ShadowDepth="5"/>
             </Button.Effect>
         </Button>
-        <TextBlock x:Name="TBInfo" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,770,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="700" Height="68" FontSize="28" FontWeight="Bold" FontFamily="Cascadia Code" Foreground="Coral"><Run Text="Aseta pelimerkkisi"/><Run Language="fi-fi" Text=" "/><Run Text="pelilaudalle"/></TextBlock>
+        <TextBlock x:Name="TBInfo" HorizontalAlignment="Center" TextAlignment="Center" Margin="0,770,0,0" TextWrapping="Wrap" VerticalAlignment="Top" Width="700" Height="68" FontSize="28" FontWeight="Bold" Foreground="Coral"><Run Text="Aseta pelimerkkisi"/><Run Language="fi-fi" Text=" "/><Run Text="pelilaudalle"/></TextBlock>
     </Grid>
 </Window>

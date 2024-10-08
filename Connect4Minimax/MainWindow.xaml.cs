@@ -25,6 +25,7 @@ public partial class MainWindow : Window
     private string yourInfo = "Aseta pelimerkkisi pelilaudalle";
     private bool yourTurn = true;
     Random rnd = new Random();
+
     public MainWindow()
     {
         InitializeComponent();
