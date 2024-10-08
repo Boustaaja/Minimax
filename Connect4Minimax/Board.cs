@@ -1,4 +1,7 @@
 using System.Collections.Generic;
+using System.Diagnostics.Eventing.Reader;
+using System.Security.Cryptography.Pkcs;
+using System.Windows.Media;
 
 namespace Connect4Minimax;
 
@@ -18,13 +21,15 @@ public enum GameState {
 
 
 // Pelilautaluokka
-public class Board {
+public class Board
+{
     private BoardCell[,] gameBoard = new BoardCell[6, 7];
 
     /// <summary>
     /// Pelilaudan getteri
     /// </summary>
-    public BoardCell[,] GetBoard() {
+    public BoardCell[,] GetBoard()
+    {
         return gameBoard;
     }
 
@@ -32,11 +37,14 @@ public class Board {
     /// Pelilaudan päivitys
     /// Palauttaa tämänhetkisen pelitilanteen (voitto, tasapeli, peli jatkuu)
     /// </summary>
-    public GameState UpdateBoard(int column, BoardCell player) {
+    public GameState UpdateBoard(int column, BoardCell player)
+    {
         // Käydään sarake läpi alhaalta ylöspäin
-        for (int i = gameBoard.GetLength(0) - 1; i >= 0; i--) {
+        for (int i = gameBoard.GetLength(0) - 1; i >= 0; i--)
+        {
             // Katotaan tyhjät paikat
-            if (gameBoard[i, column] == BoardCell.Empty) {
+            if (gameBoard[i, column] == BoardCell.Empty)
+            {
                 // Paikka löyty
                 gameBoard[i, column] = player;
                 return GetGameState(player);
@@ -51,26 +59,32 @@ public class Board {
     /// Tarkistetaan vapaat sarakkeet ja palautetaan indeksit
     /// Jos palauttaa tyhjän listan, lauta on täynnä ja peli pelattu
     /// </summary>
-    public List<int> GetFreeColumns() {
+    public List<int> GetFreeColumns()
+    {
         List<int> freeColumns = new List<int>();
-        
+
         // Luupataan ylimmän rivin kaikki sarakkeet, katotaan onko tyhjät vai ei
-        for (int i = 0; i < gameBoard.GetLength(1); i++) {
-            if (gameBoard[0, i] == BoardCell.Empty) {
+        for (int i = 0; i < gameBoard.GetLength(1); i++)
+        {
+            if (gameBoard[0, i] == BoardCell.Empty)
+            {
                 freeColumns.Add(i);
             }
         }
 
         return freeColumns;
     }
-    
+
     /// <summary>
     /// Tarkistetaan voittaja
     /// </summary>
-    private GameState GetGameState(BoardCell player) {
+    private GameState GetGameState(BoardCell player)
+    {
         // Tarkista vaakasuorat, pystysuorat ja vinot voitot
-        for (int row = 0; row < gameBoard.GetLength(0); row++) {
-            for (int col = 0; col < gameBoard.GetLength(1); col++) {
+        for (int row = 0; row < gameBoard.GetLength(0); row++)
+        {
+            for (int col = 0; col < gameBoard.GetLength(1); col++)
+            {
                 if (CheckDirection(row, col, 1, 0, player) ||  // vaakasuora
                     CheckDirection(row, col, 0, 1, player) ||  // pystysuora
                     CheckDirection(row, col, 1, 1, player) ||  // diagonaalinen /
@@ -82,23 +96,124 @@ public class Board {
         }
 
         // Onko tasapeli
-        if (GetFreeColumns().Any()) {
+        if (GetFreeColumns().Any())
+        {
             return GameState.Draw;
         }
-        
+
         // Peli jatkuu normaalisti
         return GameState.Continue;
     }
 
     // Tarkista suunta
-    private bool CheckDirection(int row, int col, int deltaRow, int deltaCol, BoardCell player) {
-        for (int i = 0; i < 4; i++) {
+    private bool CheckDirection(int row, int col, int deltaRow, int deltaCol, BoardCell player)
+    {
+        for (int i = 0; i < 4; i++)
+        {
             int r = row + i * deltaRow;
             int c = col + i * deltaCol;
-            if (r < 0 || r >= gameBoard.GetLength(0) || c < 0 || c >= gameBoard.GetLength(1) || gameBoard[r, c] != player) {
+            if (r < 0 || r >= gameBoard.GetLength(0) || c < 0 || c >= gameBoard.GetLength(1) || gameBoard[r, c] != player)
+            {
                 return false;
             }
         }
         return true;
     }
+
+    /// <summary>
+    /// Menetelmä tietyn pelaajan pelikentän nykyisen tilan arvioimiseksi
+    /// Palauttaa arvion pelimerkkien sijainnista laudalla
+    /// </summary>
+    public int EvaluateBoard(BoardCell player)
+    {
+        int score = 0;
+
+        // arvioi kaikki vaakaviivat
+        for (int row = 0; row < gameBoard.GetLength(0); row++)
+        {
+            for (int col = 0; col < 4; col++)
+            {
+                score += EvaluateLine(player, row, col, 0, 1);
+            }
+        }
+
+        // kaikkien pystysuorien viivojen arviointi
+        for (int col = 0; col < gameBoard.GetLength(1); col++)
+        {
+            for (int row = 0; row < 3; row++)
+            {
+                score += EvaluateLine(player, row, col, 1, 0);
+            }
+        }
+
+        //avioi diagonaaalisia viivoja vasemmalta oikealle
+        for (int row = 0; row < 3; row++)
+        {
+            for (int col = 0; col < 4; col++)
+            {
+                score = EvaluateLine(player, row, col, 1, 1);
+            }
+        }
+
+        // arvioi kaikki digonaaliset viivat oikealta vasemmalle
+        for (int row = 0; row < 3; row++)
+        {
+            for (int col = 3; col < 7; col++)
+            {
+                score += EvaluateLine(player, row, col, 1, -1);
+            }
+        }
+
+        return score;
+    }
+
+    // <summary>
+    // arvioi neljän solun rivin (pysty, vaaka tai diagonaalinen)
+    //</summary>
+    private int EvaluateLine(BoardCell player, int row, int col, int deltaRow, int deltaCol)
+    {
+        int score = 0;
+        int playerCount = 0, opponentCount = 0, emptyCount = 0;
+
+        for (int i = 0; i < 4; i++)
+        {
+            BoardCell cell = gameBoard[row + i * deltaRow, col + i * deltaCol];
+
+            //jos solu kuuluu pelaajalle, lisää pelaajalaskuria
+            if (cell == player)
+            {
+                playerCount++;
+            }
+            // ojs se kuuluu vastustajalle, lisäämme vastustajan laskuria
+            else if (cell == (player == BoardCell.Computer ? BoardCell.Player : BoardCell.Computer))
+            {
+                opponentCount++;
+            }
+            else
+            {
+                emptyCount++; //jos solu on tyhjä, lisää tyhjän laskurin määrää
+            }
+
+            if (playerCount == 4) // jos 4 pelaajan pelimerkkiä on peräkkäin, tämä on voittolinja
+            {
+                score += 100;
+            }
+            else if (playerCount == 3 && emptyCount == 1) //3 pelimerkkiä ja 1 tyhjä tila - vahva yhdistelmä
+            {
+                score += 10;
+            }
+            else if (playerCount == 2 && emptyCount == 2) // 2 pelimerkkiä ja 2 tyhjää tilaa - heikko, mutta lupaava yhdistelmä
+            {
+                score += 5;
+            }
+
+            if (opponentCount == 3 && emptyCount == 1) //jkos vastustajalla on 3 pelimerkkiä ja 1 tyhjä, tämä on uhka - vähennämme pisteitä
+            {
+                score -= 10;
+            }
+        }
+
+        return score;
+    }
+
 }
