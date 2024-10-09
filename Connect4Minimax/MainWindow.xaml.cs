@@ -1,4 +1,5 @@
-﻿using System.Data.Common;
+﻿using System;
+using System.Data.Common;
 using System.Text;
 using System.Windows;
 using System.Windows.Controls;
@@ -75,16 +76,22 @@ public partial class MainWindow : Window
 
         if (sender is Ellipse ellipse)
         {
-            int row = Grid.GetRow(ellipse);
+            // Haetaan sarakkeen (column) tiedot
             int column = Grid.GetColumn(ellipse);
-
+            // Käydään sarake läpi alhaalta ylöspäin ja etsitään ensimmäinen vapaa solu
             BoardCell[,] board = gameBoard.GetBoard();
-
-            if (board[row, column] == BoardCell.Empty)
+            for (int row = board.GetLength(0) - 1; row >= 0; row--)
             {
-                if (row == board.GetLength(0) - 1 || board[row + 1, column] != BoardCell.Empty)
+                // Jos solu on vapaa, värjätään se (alimmainen vapaa solu)
+                if (board[row, column] == BoardCell.Empty)
                 {
-                    ellipse.Fill = Brushes.Coral;
+                    Ellipse targetEllipse = GetEllipseAtPosition(row, column);
+                    if (targetEllipse != null)
+                    {
+                        // Korostetaan mahdollinen pelattava ruutu pelaajan värillä
+                        targetEllipse.Fill = Brushes.Coral;
+                    }
+                    break; // Vain ensimmäinen vapaa solu värjätään
                 }
             }
         }
@@ -99,14 +106,23 @@ public partial class MainWindow : Window
     {
         if (sender is Ellipse ellipse)
         {
-            int row = Grid.GetRow(ellipse);
+            // Haetaan sarake (column) tiedot
             int column = Grid.GetColumn(ellipse);
-
+            // Käydään sarake läpi alhaalta ylöspäin ja etsitään ensimmäinen vapaa solu
             BoardCell[,] board = gameBoard.GetBoard();
-
-            if (board[row, column] == BoardCell.Empty)
+            for (int row = board.GetLength(0) - 1; row >= 0; row--)
             {
-                ellipse.Fill = Brushes.Black;
+                // Jos solu on vapaa, palautetaan sen väri oletusväriin (esim. musta)
+                if (board[row, column] == BoardCell.Empty)
+                {
+                    Ellipse targetEllipse = GetEllipseAtPosition(row, column);
+                    if (targetEllipse != null)
+                    {
+                        // Palautetaan väri takaisin oletusarvoon
+                        targetEllipse.Fill = Brushes.Black;
+                    }
+                    break; // Vain ensimmäinen vapaa solu palautetaan
+                }
             }
         }
     }
@@ -150,6 +166,25 @@ public partial class MainWindow : Window
             await AiMove(); // Huomioidaan asynkroninen kutsu
         }
     }
+
+    /// <summary>
+    /// Palauttaa ellipsin, joka on tietyssä rivissä ja sarakkeessa.
+    /// </summary>
+    /// <param name="row"></param>
+    /// <param name="column"></param>
+    /// <returns></returns>
+    private Ellipse GetEllipseAtPosition(int row, int column)
+    {
+        foreach (var child in Gameboard.Children)
+        {
+            if (child is Ellipse ellipse && Grid.GetRow(ellipse) == row && Grid.GetColumn(ellipse) == column)
+            {
+                return ellipse;
+            }
+        }
+        return null;
+    }
+
     /// <summary>
     /// Hankitaan tekoälyn siirto
     /// </summary>
@@ -213,7 +248,7 @@ public partial class MainWindow : Window
             {
                 {
                     int row = Grid.GetRow(elli);
-                    // Tarkistetaan, onko pelilaudalla kyseisen rivin ja sarakkeen kenttä vuorossa olevan pelaajan kenttä
+                    // Tarkistetaan, onko pelilaudalla kyseisen rivin ja sarakkeen kenttä, vuorossa olevan pelaajan kenttä
                     BoardCell currentCell = gameBoard.GetBoard()[row, column];
 
                     if (currentCell == player)
