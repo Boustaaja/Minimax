@@ -67,16 +67,9 @@ public partial class MainWindow : Window
     private bool IsCellTaken(int row, int column)
     {
         BoardCell[,] boardState = gameBoard.GetBoard();
-
-        if (boardState[row, column] != BoardCell.Empty)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
+        return boardState[row, column] != BoardCell.Empty;
     }
+
     private void NewGame_clicked(object sender, RoutedEventArgs e)
     {
         // Tyhjennetään pelilauta ja aloitetaan uusi peli
@@ -155,40 +148,32 @@ public partial class MainWindow : Window
 
         if (sender is Ellipse ellipse)
         {
-            int row = Grid.GetRow(ellipse);
+            // int row = Grid.GetRow(ellipse);
             int playerColumn = Grid.GetColumn(ellipse);
 
-            if (!IsCellTaken(row, playerColumn) && !IsBelowCellEmpty(row, playerColumn))
-            {
-                // Päivitetään ihmispelaajan merkki pelilaudalle(enum), jos mahdollista
-                var gameState = gameBoard.UpdateBoard(playerColumn, BoardCell.Player);
-                // Päivitetään myös käyttöliittymään pelimerkki
-                UpdateUIforMove(playerColumn, BoardCell.Player);
+            // Päivitetään ihmispelaajan merkki pelilaudalle(enum), jos mahdollista
+            var gameState = gameBoard.UpdateBoard(playerColumn, BoardCell.Player);
+            // Päivitetään myös käyttöliittymään pelimerkki
+            UpdateUIforMove(playerColumn, BoardCell.Player);
 
-                // Tarkistetaan tässä vaiheessa pelitilanne
-                if (gameState == GameState.PlayerWin)
-                {
-                    TBInfo.Text = "Voitit pelin!";
-                    return;
-                }
-                else if (gameState == GameState.Draw)
-                {
-                    TBInfo.Text = "Tasapeli!";
-                    return;
-                }
-
-                // Vaihdetaan vuoro tekoälylle
-                yourTurn = false;
-                TBInfo.Text = "";
-                TBTurn.Foreground = Brushes.Yellow;
-                TBTurn.Text = aiText;
-                await AiMove(); // Huomioidaan asynkroninen kutsu
-            }
-            // Annetaan ilmoitus jos siirto ei ole sallittu
-            else
+            // Tarkistetaan tässä vaiheessa pelitilanne
+            if (gameState == GameState.PlayerWin)
             {
-                TBInfo.Text = "Valitse kelvollinen ruutu!";
+                TBInfo.Text = "Voitit pelin!";
+                return;
             }
+            else if (gameState == GameState.Draw)
+            {
+                TBInfo.Text = "Tasapeli!";
+                return;
+            }
+
+            // Vaihdetaan vuoro tekoälylle
+            yourTurn = false;
+            TBInfo.Text = "";
+            TBTurn.Foreground = Brushes.Yellow;
+            TBTurn.Text = aiText;
+            await AiMove(); // Huomioidaan asynkroninen kutsu
         }
     }
     /// <summary>
