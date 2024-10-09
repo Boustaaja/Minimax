@@ -114,11 +114,10 @@ public class Board
         }
 
         // Onko tasapeli
-        //if (GetFreeColumns().Any())
-        //{
-        //    return GameState.Draw;
-        //}
-
+        if (!GetFreeColumns().Any())
+        {
+            return GameState.Draw;
+        }
         // Peli jatkuu normaalisti
         return GameState.Continue;
     }
