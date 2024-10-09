@@ -59,17 +59,6 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>
-    /// Tarkistetaan onko kyseinen ruutu vapaana Board-luokan avulla.
-    /// </summary>
-    /// <param name="position"></param>
-    /// <returns></returns>
-    private bool IsCellTaken(int row, int column)
-    {
-        BoardCell[,] boardState = gameBoard.GetBoard();
-        return boardState[row, column] != BoardCell.Empty;
-    }
-
     private void NewGame_clicked(object sender, RoutedEventArgs e)
     {
         // Tyhjennetään pelilauta ja aloitetaan uusi peli
@@ -89,36 +78,18 @@ public partial class MainWindow : Window
             int row = Grid.GetRow(ellipse);
             int column = Grid.GetColumn(ellipse);
 
-            if (IsBelowCellEmpty(row, column) == false && IsCellTaken(row, column) == false)
+            BoardCell[,] board = gameBoard.GetBoard();
+
+            if (board[row, column] == BoardCell.Empty)
             {
-                // Värjätään sallitun ruudun ellipse tilapäisesti pelaajan värillä
-                ellipse.Fill = Brushes.Coral;
+                if (row == board.GetLength(0) - 1 || board[row + 1, column] != BoardCell.Empty)
+                {
+                    ellipse.Fill = Brushes.Coral;
+                }
             }
         }
     }
 
-    /// <summary>
-    /// Tarkistaa, onko alla oleva ruutu vapaana.
-    /// </summary>
-    private bool IsBelowCellEmpty(int row, int column)
-    {
-        // Jos ollaan alimmalla rivillä, ei ole alapuolista ruutua, joten tänne voitaisiin sijoittaa pelimerkki
-        if (row == 5)
-        {
-            return false;
-        }
-        // Haetaan pelilaudan tila
-        BoardCell[,] boardState = gameBoard.GetBoard();
-        // Jos alapuolinen ruutu on tyhjä, palautetaan true, muuten false
-        if (boardState[row + 1, column] == BoardCell.Empty)
-        {
-            return true;
-        }
-        else
-        {
-            return false;
-        }
-    }
     /// <summary>
     /// Palauttaa ellipsin värin takaisin oletusarvoiseksi(musta)
     /// </summary>
@@ -128,9 +99,12 @@ public partial class MainWindow : Window
     {
         if (sender is Ellipse ellipse)
         {
-            // Palautetaan ellipsin väri poistuttaessa ruudusta.
-            // Jos kursori käy ruudussa joka on jo varattu, tämän väriä ei palauteta mustaksi, joten varmistetaan että ruutu on tyhjä.
-            if (!IsCellTaken(Grid.GetRow(ellipse), Grid.GetColumn(ellipse)))
+            int row = Grid.GetRow(ellipse);
+            int column = Grid.GetColumn(ellipse);
+
+            BoardCell[,] board = gameBoard.GetBoard();
+
+            if (board[row, column] == BoardCell.Empty)
             {
                 ellipse.Fill = Brushes.Black;
             }
