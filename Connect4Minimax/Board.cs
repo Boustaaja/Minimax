@@ -50,7 +50,6 @@ public class Board
                 return GetGameState(player);
             }
         }
-
         // Sarake on täynnä
         return GameState.InvalidMove;
     }
@@ -76,6 +75,25 @@ public class Board
     }
 
     /// <summary>
+    /// Tarkistetaan onko pelilauta täysin tyhjä
+    /// </summary>
+    /// <returns>True, jos lauta on tyhjä, muutoin false</returns>
+    public bool IsBoardEmpty()
+    {
+        for (int row = 0; row < gameBoard.GetLength(0); row++)
+        {
+            for (int column = 0; column < gameBoard.GetLength(1); column++)
+            {
+                if (gameBoard[row, column] != BoardCell.Empty)
+                {
+                    return false; // Löydetty pelimerkki, lauta ei ole tyhjä
+                }
+            }
+        }
+        return true; // Kaikki solut ovat tyhjiä
+    }
+
+    /// <summary>
     /// Tarkistetaan voittaja
     /// </summary>
     private GameState GetGameState(BoardCell player)
@@ -96,10 +114,10 @@ public class Board
         }
 
         // Onko tasapeli
-        if (GetFreeColumns().Any())
-        {
-            return GameState.Draw;
-        }
+        //if (GetFreeColumns().Any())
+        //{
+        //    return GameState.Draw;
+        //}
 
         // Peli jatkuu normaalisti
         return GameState.Continue;

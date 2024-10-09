@@ -1,4 +1,5 @@
-﻿using System.Text;
+﻿using System.Data.Common;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -19,7 +20,7 @@ public partial class MainWindow : Window
     // Pelilauta taulukkoon tallennetaan pelin logiikka, eli missä kohtaa pelilautaa on pelimerkki
     // Ihmispelaaja.Väri = Coral
     // AI.Väri = Yellow
-    private string[,] gameboard = new string[6, 7];
+    private Board gameBoard = new Board();
     private string youText = "SINUN VUOROSI";
     private string aiText = "TEKOÄLYN VUORO";
     private string yourInfo = "Aseta pelimerkkisi pelilaudalle";
@@ -54,18 +55,20 @@ public partial class MainWindow : Window
             TBTurn.Text = aiText;
             TBTurn.Foreground = Brushes.Yellow;
             yourTurn = false;
+            await AiMove();
         }
     }
 
     /// <summary>
-    /// Tarkistetaan onko kyseinen ruutu vapaana
+    /// Tarkistetaan onko kyseinen ruutu vapaana Board-luokan avulla.
     /// </summary>
     /// <param name="position"></param>
     /// <returns></returns>
     private bool IsCellTaken(int row, int column)
     {
-        // Tarkistetaan onko peliruudussa pelimerkki
-        if (gameboard[row, column] != null)
+        BoardCell[,] boardState = gameBoard.GetBoard();
+
+        if (boardState[row, column] != BoardCell.Empty)
         {
             return true;
         }
@@ -111,8 +114,17 @@ public partial class MainWindow : Window
         {
             return false;
         }
-        // Jos alapuolinen ruutu on tyhjä, palautetaan true
-        return !IsCellTaken(row + 1, column);
+        // Haetaan pelilaudan tila
+        BoardCell[,] boardState = gameBoard.GetBoard();
+        // Jos alapuolinen ruutu on tyhjä, palautetaan true, muuten false
+        if (boardState[row + 1, column] == BoardCell.Empty)
+        {
+            return true;
+        }
+        else
+        {
+            return false;
+        }
     }
     /// <summary>
     /// Palauttaa ellipsin värin takaisin oletusarvoiseksi(musta)
@@ -144,35 +156,40 @@ public partial class MainWindow : Window
         if (sender is Ellipse ellipse)
         {
             int row = Grid.GetRow(ellipse);
-            int column = Grid.GetColumn(ellipse);
+            int playerColumn = Grid.GetColumn(ellipse);
 
-            if (!IsCellTaken(row, column) && !IsBelowCellEmpty(row, column))
+            if (!IsCellTaken(row, playerColumn) && !IsBelowCellEmpty(row, playerColumn))
             {
-                AddPlayerMove(row, column);
-                ellipse.Fill = Brushes.Coral;
+                // Päivitetään ihmispelaajan merkki pelilaudalle(enum), jos mahdollista
+                var gameState = gameBoard.UpdateBoard(playerColumn, BoardCell.Player);
+                // Päivitetään myös käyttöliittymään pelimerkki
+                UpdateUIforMove(playerColumn, BoardCell.Player);
 
-                // Vaihda vuoro tekoälylle
+                // Tarkistetaan tässä vaiheessa pelitilanne
+                if (gameState == GameState.PlayerWin)
+                {
+                    TBInfo.Text = "Voitit pelin!";
+                    return;
+                }
+                else if (gameState == GameState.Draw)
+                {
+                    TBInfo.Text = "Tasapeli!";
+                    return;
+                }
+
+                // Vaihdetaan vuoro tekoälylle
                 yourTurn = false;
                 TBInfo.Text = "";
                 TBTurn.Foreground = Brushes.Yellow;
                 TBTurn.Text = aiText;
                 await AiMove(); // Huomioidaan asynkroninen kutsu
             }
-
+            // Annetaan ilmoitus jos siirto ei ole sallittu
             else
             {
                 TBInfo.Text = "Valitse kelvollinen ruutu!";
             }
         }
-    }
-    /// <summary>
-    /// Talletetaan pelaajan siirto pelilauta-taulukkoon. Kuvataan ihmispelaaja kirjaimella "H"
-    /// </summary>
-    /// <param name="row"></param>
-    /// <param name="column"></param>
-    private void AddPlayerMove(int row, int column)
-    {
-        gameboard[row, column] = "H"; // H=human
     }
     /// <summary>
     /// Hankitaan tekoälyn siirto
@@ -183,7 +200,80 @@ public partial class MainWindow : Window
         // Määritetään pieni viive(1 sek.) tekoälyn ja ihmispelaajan siirtojen välille. Näyttää paremmalta/selkeämmältä kun vuoro vaihtuu
         await Task.Delay(1000);
 
-        // Haetaan minimax-algoritmin avulla tekoälyn paras siirto
-        // Lisätään muut toiminnot ja palautetaan vuoro pelaajalle.
+        // Tarkistetaan onko pelilauta täynnä. Jos vapaita paikkoja on jäljellä -->
+        var freeColumns = gameBoard.GetFreeColumns();
+        if (freeColumns.Count > 0)
+        {
+            // Tarkistetaan seuraavaksi onko pelilauta tyhjä, eli nyt kyseessä olisi tekoälyn avaus-siirto
+            if (gameBoard.IsBoardEmpty())
+            {
+                // Päätetään että avaus-siirto tehdään randomisti, jotta pelissä pysyy hieman satunnaisuutta
+                int aiColumn = freeColumns[rnd.Next(freeColumns.Count)];
+
+                // Asetetaan tekoälyn merkki pelilaudalle(enum)
+                var gameState = gameBoard.UpdateBoard(aiColumn, BoardCell.Computer);
+
+                UpdateUIforMove(aiColumn, BoardCell.Computer);
+
+                // Tarkistetaan tässä vaiheessa pelitilanne
+                if (gameState == GameState.ComputerWin)
+                {
+                    TBInfo.Text = "Hävisit!";
+                    return;
+                }
+                else if (gameState == GameState.Draw)
+                {
+                    TBInfo.Text = "Tasapeli!";
+                    return;
+                }
+            }
+            else
+            {
+                // Tästä puuttuu vielä koodi
+                // Jos kyseessä ei ole pelin avaussiirto.
+                // Haetaan minimax-algoritmin avulla tekoälyn paras mahdollinen siirto. Ja tehdään siirto sen mukaan
+            }
+
+            // Palautetaan vuoro ihmispelaajalle
+            yourTurn = true;
+            TBTurn.Foreground = Brushes.Coral;
+            TBTurn.Text = youText;
+            TBInfo.Text = yourInfo;
+        }
+    }
+    /// <summary>
+    /// Päivitetään käyttöliittymään vuorossa olleen pelaajan pelimerkki, vuoron aikana pelattuun ruutuun
+    /// </summary>
+    /// <param name="column"></param>
+    /// <param name="player"></param>
+    private void UpdateUIforMove(int column, BoardCell player)
+    {
+        foreach (var child in Gameboard.Children)
+        {
+            if (child is Ellipse elli && Grid.GetColumn(elli) == column)
+            {
+                {
+                    int row = Grid.GetRow(elli);
+                    // Tarkistetaan, onko pelilaudalla kyseisen rivin ja sarakkeen kenttä vuorossa olevan pelaajan kenttä
+                    BoardCell currentCell = gameBoard.GetBoard()[row, column];
+
+                    if (currentCell == player)
+                    {
+                        // Jos kyseessä on tietokonepelaaja, käytetään keltaista väriä
+                        if (player == BoardCell.Computer)
+                        {
+                            elli.Fill = Brushes.Yellow; // Asetetaan väri
+                        }
+                        // Muussa tapauksessa, pelaaja on ihminen
+                        else
+                        {
+                            elli.Fill = Brushes.Coral; // Asetetaan väri
+                        }
+
+                        break;
+                    }
+                }
+            }
+        }
     }
 }
