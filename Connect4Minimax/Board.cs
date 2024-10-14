@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.Eventing.Reader;
 using System.Security.Cryptography.Pkcs;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace Connect4Minimax;
@@ -231,6 +232,102 @@ public class Board
         }
 
         return score;
+    }
+
+    /// <summary>
+    /// Kloonaa pelilaudan simuloidakseen tulevia liikkeitä
+    /// </summary>
+    public Board CloneBoard()
+    {
+        Board newBoard = new Board();
+        for (int row = 0; row < gameBoard.GetLength(0); row++) //silmukka kaikille laudan riveille.
+        {
+            for (int col = 0; col < gameBoard.GetLength(1); col++) // silmukka kaikille sarakkeille jokaisessa laudan rivissä.
+            {
+                newBoard.GetBoard()[row, col] = gameBoard[row, col];
+            }
+        }
+
+        return newBoard;
+    }
+
+
+    /// <summary>
+    /// Minimax-algoritmi optimaalisen siirron etsimiseksi.
+    /// Määrittää parhaan mahdollisen siirron tietokoneelle.
+    /// </summary>
+    /// <param name = "isMaximizing">Lippu, joka osoittaa, kumman vuoro on. True — tietokoneen vuoro (maksimointi), false — pelaajan vuoro (minimointi)</param>
+    public (int score, int column) Minimax(Board board, int depth, bool isMaximizing)
+    {
+        // pelin nykyinen tila tietokoneelle
+        GameState state = board.GetGameState(BoardCell.Computer);
+
+        //jos tietokone voittaa, palauta korkein pistemäärä ja -1 siirrosta
+        if (state == GameState.ComputerWin)
+        {
+            return (1000, -1);
+        }
+
+        // Jos pelaaja voittaa, palauta alhainen pistemäärä ja -1 siirrosta
+        if (state == GameState.PlayerWin)
+        {
+            return (-1000, -1);
+        }
+
+        //jos on tasapeli tai hakusyvyys saavuttaa 0, palauta laudan pisteet
+        if (state == GameState.Draw || depth == 0)
+        {
+            return (board.EvaluateBoard(BoardCell.Computer), -1);
+        }
+
+        List<int> freeColumns = board.GetFreeColumns(); //luettelo ilmaisista sarakkeista
+        if (freeColumns.Count == 0) //jos vapaita sarakkeita ei ole, palautetaan - tasapeli.
+        {
+            return (0, -1);
+        }
+
+        //  muuttujan alustaminen laskennan parantamiseksi
+        int bestScore;
+        int bestColumn = -1;
+
+        if (isMaximizing) //js se on tietokoneen liike
+        {
+            bestScore = int.MinValue; // alustetaan maksimiarvo mahdollisimman pieneksi
+            foreach (int column in freeColumns) //käy läpi ilmaiset sarakkeet
+            {
+                Board newBoard = board.CloneBoard();
+                newBoard.UpdateBoard(column, BoardCell.Computer);
+
+                //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (pelaajan siirto)
+                int score = Minimax(newBoard, depth - 1, false).score;
+                /// jos nykyinen siirto antaa paremman tuloksen, päivitetään paras tulos ja sarake
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestColumn = column;
+                }
+            }
+        }
+
+        else // Jos se on pelaajan siirto
+        {
+            bestScore = int.MaxValue; //alustetaan minimiarvo mahdollisimman suureksi.
+            foreach (int column in freeColumns)
+            {
+                Board newBoard = board.CloneBoard();
+                newBoard.UpdateBoard(column, BoardCell.Player);
+
+                // //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (tietokoneen  siirto)
+                int score = Minimax(newBoard, depth - 1, true).score;
+                if (score < bestScore) //js nykyinen siirto antaa huonoimman tuloksen tietokoneelle, päivitetään minimiarvo
+                {
+                    bestScore = score;
+                    bestColumn = column;
+                }
+            }
+        }
+
+        return (bestScore, bestColumn);
     }
 
 }

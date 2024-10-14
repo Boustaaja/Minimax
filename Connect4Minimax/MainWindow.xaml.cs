@@ -223,9 +223,25 @@ public partial class MainWindow : Window
             }
             else
             {
-                // Tästä puuttuu vielä koodi
-                // Jos kyseessä ei ole pelin avaussiirto.
-                // Haetaan minimax-algoritmin avulla tekoälyn paras mahdollinen siirto. Ja tehdään siirto sen mukaan
+                //Minimax valitaksesi parhaan tekoälyliikkeen
+                var (score, bestColumn) = gameBoard.Minimax(gameBoard, 5, true); //Yritin kasvattaa hakusyvyyttä 7, mutta ohjelma laskee siirtoja liian kauan
+                if (bestColumn != -1)
+                {
+                    var gameState = gameBoard.UpdateBoard(bestColumn, BoardCell.Computer);
+                    UpdateUIforMove(bestColumn, BoardCell.Computer);
+
+                    if (gameState == GameState.ComputerWin) //  pelin tilan tarkistaminen tekoälyn liikkeen jälkeen
+                    {
+                        TBInfo.Text = "Hävisit!";
+                        return;
+                    }
+                    else if (gameState == GameState.Draw)
+                    {
+                        TBInfo.Text = "Tasapeli!";
+                        return;
+                    }
+                }
+
             }
 
             // Palautetaan vuoro ihmispelaajalle
