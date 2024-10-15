@@ -22,6 +22,7 @@ public partial class MainWindow : Window
     // Ihmispelaaja.Väri = Coral
     // AI.Väri = Yellow
     private Board gameBoard = new Board();
+    private Computer computer = new Computer();
     private string youText = "SINUN VUOROSI";
     private string aiText = "TEKOÄLYN VUORO";
     private string yourInfo = "Aseta pelimerkkisi pelilaudalle";
@@ -191,26 +192,21 @@ public partial class MainWindow : Window
     /// <returns></returns>
     private async Task AiMove()
     {
-        // Määritetään pieni viive(1 sek.) tekoälyn ja ihmispelaajan siirtojen välille. Näyttää paremmalta/selkeämmältä kun vuoro vaihtuu
-        await Task.Delay(1000);
+        // Määritetään pieni viive tekoälyn ja ihmispelaajan siirtojen välille. Näyttää paremmalta/selkeämmältä kun vuoro vaihtuu
+        // await Task.Delay(20);
 
         // Tarkistetaan onko pelilauta täynnä. Jos vapaita paikkoja on jäljellä -->
         var freeColumns = gameBoard.GetFreeColumns();
         if (freeColumns.Count > 0)
         {
-            // Tarkistetaan seuraavaksi onko pelilauta tyhjä, eli nyt kyseessä olisi tekoälyn avaus-siirto
-            if (gameBoard.IsBoardEmpty())
+            //Minimax valitaksesi parhaan tekoälyliikkeen
+            var (score, bestColumn) = computer.Minimax(gameBoard, 5, true); //Yritin kasvattaa hakusyvyyttä 7, mutta ohjelma laskee siirtoja liian kauan
+            if (bestColumn != -1)
             {
-                // Päätetään että avaus-siirto tehdään randomisti, jotta pelissä pysyy hieman satunnaisuutta
-                int aiColumn = freeColumns[rnd.Next(freeColumns.Count)];
+                var gameState = gameBoard.UpdateBoard(bestColumn, BoardCell.Computer);
+                UpdateUIforMove(bestColumn, BoardCell.Computer);
 
-                // Asetetaan tekoälyn merkki pelilaudalle(enum)
-                var gameState = gameBoard.UpdateBoard(aiColumn, BoardCell.Computer);
-
-                UpdateUIforMove(aiColumn, BoardCell.Computer);
-
-                // Tarkistetaan tässä vaiheessa pelitilanne
-                if (gameState == GameState.ComputerWin)
+                if (gameState == GameState.ComputerWin) //  pelin tilan tarkistaminen tekoälyn liikkeen jälkeen
                 {
                     TBInfo.Text = "Hävisit!";
                     return;
@@ -220,28 +216,6 @@ public partial class MainWindow : Window
                     TBInfo.Text = "Tasapeli!";
                     return;
                 }
-            }
-            else
-            {
-                //Minimax valitaksesi parhaan tekoälyliikkeen
-                var (score, bestColumn) = gameBoard.Minimax(gameBoard, 5, true); //Yritin kasvattaa hakusyvyyttä 7, mutta ohjelma laskee siirtoja liian kauan
-                if (bestColumn != -1)
-                {
-                    var gameState = gameBoard.UpdateBoard(bestColumn, BoardCell.Computer);
-                    UpdateUIforMove(bestColumn, BoardCell.Computer);
-
-                    if (gameState == GameState.ComputerWin) //  pelin tilan tarkistaminen tekoälyn liikkeen jälkeen
-                    {
-                        TBInfo.Text = "Hävisit!";
-                        return;
-                    }
-                    else if (gameState == GameState.Draw)
-                    {
-                        TBInfo.Text = "Tasapeli!";
-                        return;
-                    }
-                }
-
             }
 
             // Palautetaan vuoro ihmispelaajalle
