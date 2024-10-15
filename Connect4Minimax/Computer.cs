@@ -54,7 +54,6 @@ public class Computer
     //</summary>
     private int EvaluateLine(BoardCell player, BoardCell[,] gameBoard, int row, int col, int deltaRow, int deltaCol)
     {
-        int score = 0;
         int playerCount = 0, opponentCount = 0, emptyCount = 0;
 
         for (int i = 0; i < 4; i++)
@@ -75,35 +74,41 @@ public class Computer
             {
                 emptyCount++; //jos solu on tyhjä, lisää tyhjän laskurin määrää
             }
-
-            if (playerCount == 4) // jos 4 pelaajan pelimerkkiä on peräkkäin, tämä on voittolinja
-            {
-                score += 100;
-            }
-            else if (playerCount == 3 && emptyCount == 1) //3 pelimerkkiä ja 1 tyhjä tila - vahva yhdistelmä
-            {
-                score += 10;
-            }
-            else if (playerCount == 2 && emptyCount == 2) // 2 pelimerkkiä ja 2 tyhjää tilaa - heikko, mutta lupaava yhdistelmä
-            {
-                score += 5;
-            }
-
-            if (opponentCount == 3 && emptyCount == 1) //jkos vastustajalla on 3 pelimerkkiä ja 1 tyhjä, tämä on uhka - vähennämme pisteitä
-            {
-                score -= 10;
-            }
         }
 
-        return score;
+        // jos vastustajalla on kolme peräkkäistä pelinappulaa ja yksi tyhjä paikka, täytyy estää se
+        if (opponentCount == 3 && emptyCount == 1) 
+        {
+            return -200; //kriittinen uhka
+        }
+        // pelaajan rivi, jossa on 3 nappulaa ja 1 tyhjä paikka, on loistava yhdistelmä voittoon
+        if (playerCount == 3 && emptyCount == 1)
+        {
+            return 100; //  voiton prioriteetti
+        }
+        //pelaajan rivi, jossa on 2 nappulaa ja 2 tyhjää paikkaa, on mahdollinen yhdistelmä
+        else if (playerCount == 2 && emptyCount == 2)
+        {
+            return 5; 
+        }
+        //vastustajan estäminen, jos hänellä on 2 nappulaa peräkkäin
+        if (playerCount == 2 && emptyCount == 2)
+        {
+            return -5; //   yritys estää vastustajan yhdistelmä
+        }
+        // rivi ei muodosta uhkaa tai hyötyä
+        return 0;
     }
 
     /// <summary>
-    /// Minimax-algoritmi optimaalisen siirron etsimiseksi.
+    /// Minimax-algoritmi Alpha-Beta-karsinnalla.
     /// Määrittää parhaan mahdollisen siirron tietokoneelle.
     /// </summary>
     /// <param name = "isMaximizing">Lippu, joka osoittaa, kumman vuoro on. True — tietokoneen vuoro (maksimointi), false — pelaajan vuoro (minimointi)</param>
-    public (int score, int column) Minimax(Board board, int depth, bool isMaximizing)
+    /// <param name="alpha">Paras arvo, jonka maksimoiva osapuoli voi taata nykyisellä tasolla tai korkeammalla.</param>
+    ///<param name="beta">Paras arvo, jonka minimoiva osapuoli voi taata nykyisellä tasolla tai korkeammalla.</param>
+
+    public (int score, int column) MinimaxAndAlphaBeta(Board board, int depth, bool isMaximizing, int alpha, int beta)
     {
         // pelin nykyinen tila tietokoneelle
         GameState state = board.GetGameState(BoardCell.Computer);
@@ -145,12 +150,19 @@ public class Computer
                 newBoard.UpdateBoard(column, BoardCell.Computer);
 
                 //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (pelaajan siirto)
-                int score = Minimax(newBoard, depth - 1, false).score;
+                int score = MinimaxAndAlphaBeta(newBoard, depth - 1, false, alpha, beta).score;
                 /// jos nykyinen siirto antaa paremman tuloksen, päivitetään paras tulos ja sarake
                 if (score > bestScore)
                 {
                     bestScore = score;
                     bestColumn = column;
+                }
+
+                // päivitä Alpha
+                alpha = Math.Max(alpha, score);
+                if (alpha >= beta)
+                {
+                    break;
                 }
             }
         }
@@ -164,11 +176,18 @@ public class Computer
                 newBoard.UpdateBoard(column, BoardCell.Player);
 
                 // //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (tietokoneen  siirto)
-                int score = Minimax(newBoard, depth - 1, true).score;
+                int score = MinimaxAndAlphaBeta(newBoard, depth - 1, true, alpha, beta).score;
                 if (score < bestScore) //js nykyinen siirto antaa huonoimman tuloksen tietokoneelle, päivitetään minimiarvo
                 {
                     bestScore = score;
                     bestColumn = column;
+                }
+
+                //päivitä Beta
+                beta = Math.Min(beta, score);
+                if (alpha >= beta)
+                {
+                    break;
                 }
             }
         }

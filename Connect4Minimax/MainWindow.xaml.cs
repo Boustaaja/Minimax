@@ -200,7 +200,7 @@ public partial class MainWindow : Window
         if (freeColumns.Count > 0)
         {
             //Minimax valitaksesi parhaan tekoälyliikkeen
-            var (score, bestColumn) = computer.Minimax(gameBoard, 5, true); //Yritin kasvattaa hakusyvyyttä 7, mutta ohjelma laskee siirtoja liian kauan
+            var (score, bestColumn) = computer.MinimaxAndAlphaBeta(gameBoard, 5, true, int.MinValue, int.MaxValue); 
             if (bestColumn != -1)
             {
                 var gameState = gameBoard.UpdateBoard(bestColumn, BoardCell.Computer);
