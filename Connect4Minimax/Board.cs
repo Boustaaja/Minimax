@@ -35,13 +35,13 @@ public class Board
     public GameState UpdateBoard(int column, BoardCell player)
     {
         // Käydään sarake läpi alhaalta ylöspäin
-        for (int i = gameBoard.GetLength(0) - 1; i >= 0; i--)
+        for (int row = gameBoard.GetLength(0) - 1; row >= 0; row--)
         {
             // Katotaan tyhjät paikat
-            if (gameBoard[i, column] == BoardCell.Empty)
+            if (gameBoard[row, column] == BoardCell.Empty)
             {
                 // Paikka löyty
-                gameBoard[i, column] = player;
+                gameBoard[row, column] = player;
                 return GetGameState(player);
             }
         }
