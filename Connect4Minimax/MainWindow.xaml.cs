@@ -40,6 +40,11 @@ public partial class MainWindow : Window
     /// </summary>
     private async void StartGame()
     {
+        // Alustetaan pelilauta tyhjäksi
+        gameBoard = new Board();
+        // Tyhjennetään pelilauta
+        ResetBoard();
+        
         //Valitaan randomilla 0 tai 1
         var order = rnd.Next(2);
 
@@ -59,7 +64,25 @@ public partial class MainWindow : Window
     private void NewGame_clicked(object sender, RoutedEventArgs e)
     {
         // Tyhjennetään pelilauta ja aloitetaan uusi peli
+        NewGame.Visibility = Visibility.Collapsed; // Piilotetaan "Uusi peli" -nappi, kun peli alkaa
+        StartGame();
     }
+
+    /// <summary>
+    /// Tyhjennetään pelilaudan napit ja palautetaan ne alkutilaan.
+    /// </summary>
+    private void ResetBoard()
+    {
+        foreach (var child in Gameboard.Children)
+        {
+            if (child is Ellipse ellipse)
+            {
+                ellipse.Fill = Brushes.Black; // Palautetaan oletusväri (musta)
+                ellipse.IsEnabled = true; // Tehdään nappi taas aktiiviseksi
+            }
+        }
+    }
+
 
     /// <summary>
     /// Kun kursori saapuu ruutuun, tarkistetaan onko ruutu varattu, ja värjätään ruudukon ellipsi pelaajan värillä(Coral) jos se on vapaana.
@@ -253,17 +276,20 @@ public partial class MainWindow : Window
         if (gameState == GameState.PlayerWin)
         {
             TBInfo.Text = "Voitit pelin!";
+            NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
         else if (gameState == GameState.ComputerWin)
         {
             TBInfo.Foreground = Brushes.Yellow;
             TBInfo.Text = "Hävisit!";
+            NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
         else if (gameState == GameState.Draw)
         {
             TBInfo.Text = "Tasapeli!";
+            NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
         return false;
