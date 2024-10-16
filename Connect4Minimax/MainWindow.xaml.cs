@@ -18,7 +18,6 @@ namespace Connect4Minimax;
 /// </summary>
 public partial class MainWindow : Window
 {
-    // Pelilauta taulukkoon tallennetaan pelin logiikka, eli missä kohtaa pelilautaa on pelimerkki
     // Ihmispelaaja.Väri = Coral
     // AI.Väri = Yellow
     private Board gameBoard = new Board();
@@ -46,16 +45,12 @@ public partial class MainWindow : Window
 
         if (order == 0) // Jos satunnaisluku on 0 = ihmis-pelaaja aloittaa
         {
-            TBTurn.Text = youText;
-            TBTurn.Foreground = Brushes.Coral;
-            TBInfo.Text = yourInfo;
+            SetPlayerTurnUI();
             yourTurn = true;
         }
         else // muutoin tekoäly aloittaa
         {
-            TBInfo.Text = "";
-            TBTurn.Text = aiText;
-            TBTurn.Foreground = Brushes.Yellow;
+            SetAITurnUI();
             yourTurn = false;
             await AiMove();
         }
@@ -143,27 +138,16 @@ public partial class MainWindow : Window
             int playerColumn = Grid.GetColumn(ellipse);
 
             // Päivitetään ihmispelaajan merkki pelilaudalle(enum), jos mahdollista
-            var gameState = gameBoard.UpdateBoard(playerColumn, BoardCell.Player);
+            var gameState = gameBoard.MakeMove(playerColumn, BoardCell.Player);
             // Päivitetään myös käyttöliittymään pelimerkki
             UpdateUIforMove(playerColumn, BoardCell.Player);
 
-            // Tarkistetaan tässä vaiheessa pelitilanne
-            if (gameState == GameState.PlayerWin)
-            {
-                TBInfo.Text = "Voitit pelin!";
-                return;
-            }
-            else if (gameState == GameState.Draw)
-            {
-                TBInfo.Text = "Tasapeli!";
-                return;
-            }
+            // Tarkistetaan, päättyikö peli
+            if (CheckGameState(gameState)) return;
 
             // Vaihdetaan vuoro tekoälylle
             yourTurn = false;
-            TBInfo.Text = "";
-            TBTurn.Foreground = Brushes.Yellow;
-            TBTurn.Text = aiText;
+            SetAITurnUI();
             await AiMove(); // Huomioidaan asynkroninen kutsu
         }
     }
@@ -185,46 +169,46 @@ public partial class MainWindow : Window
         }
         return null;
     }
-
     /// <summary>
-    /// Hankitaan tekoälyn siirto
+    /// Hankitaan tekoälyn siirto computer-luokasta
     /// </summary>
     /// <returns></returns>
     private async Task AiMove()
     {
-        // Määritetään pieni viive tekoälyn ja ihmispelaajan siirtojen välille. Näyttää paremmalta/selkeämmältä kun vuoro vaihtuu
-        // await Task.Delay(20);
-
-        // Tarkistetaan onko pelilauta täynnä. Jos vapaita paikkoja on jäljellä -->
-        var freeColumns = gameBoard.GetFreeColumns();
-        if (freeColumns.Count > 0)
+        int bestColumn = await computer.GetAiMove(gameBoard);
+        if (bestColumn != -1)
         {
-            //Minimax valitaksesi parhaan tekoälyliikkeen
-            var (score, bestColumn) = computer.MinimaxAndAlphaBeta(gameBoard, 5, true, int.MinValue, int.MaxValue); 
-            if (bestColumn != -1)
-            {
-                var gameState = gameBoard.UpdateBoard(bestColumn, BoardCell.Computer);
-                UpdateUIforMove(bestColumn, BoardCell.Computer);
+            // Pyydetään Board-luokkaa päivittämään pelilauta ja palauttamaan pelitila
+            var gameState = gameBoard.MakeMove(bestColumn, BoardCell.Computer);
+            UpdateUIforMove(bestColumn, BoardCell.Computer);
 
-                if (gameState == GameState.ComputerWin) //  pelin tilan tarkistaminen tekoälyn liikkeen jälkeen
-                {
-                    TBInfo.Text = "Hävisit!";
-                    return;
-                }
-                else if (gameState == GameState.Draw)
-                {
-                    TBInfo.Text = "Tasapeli!";
-                    return;
-                }
-            }
+            // Tarkistetaan, päättyikö peli
+            if (CheckGameState(gameState)) return;
 
             // Palautetaan vuoro ihmispelaajalle
             yourTurn = true;
-            TBTurn.Foreground = Brushes.Coral;
-            TBTurn.Text = youText;
-            TBInfo.Text = yourInfo;
+            SetPlayerTurnUI();
         }
     }
+    /// <summary>
+    /// Ihmispelaajan vuorolla asetetaan oikeat ilmoitukset ja pelimerkin väri.
+    /// </summary>
+    private void SetPlayerTurnUI()
+    {
+        TBTurn.Foreground = Brushes.Coral;
+        TBTurn.Text = youText;
+        TBInfo.Text = yourInfo;
+    }
+    /// <summary>
+    /// Tekoälyn vuorolla asetetaan oikeat ilmoitukset ja pelimerkin väri.
+    /// </summary>
+    private void SetAITurnUI()
+    {
+        TBTurn.Foreground = Brushes.Yellow;
+        TBTurn.Text = aiText;
+        TBInfo.Text = "";
+    }
+
     /// <summary>
     /// Päivitetään käyttöliittymään vuorossa olleen pelaajan pelimerkki, vuoron aikana pelattuun ruutuun
     /// </summary>
@@ -246,12 +230,12 @@ public partial class MainWindow : Window
                         // Jos kyseessä on tietokonepelaaja, käytetään keltaista väriä
                         if (player == BoardCell.Computer)
                         {
-                            elli.Fill = Brushes.Yellow; // Asetetaan väri
+                            elli.Fill = Brushes.Yellow;
                         }
-                        // Muussa tapauksessa, pelaaja on ihminen
+                        // Muussa tapauksessa, pelaaja on ihminen, käytetään corallia
                         else
                         {
-                            elli.Fill = Brushes.Coral; // Asetetaan väri
+                            elli.Fill = Brushes.Coral;
                         }
 
                         break;
@@ -259,5 +243,29 @@ public partial class MainWindow : Window
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Tarkistetaan pelitilanne ja päivitetään käyttöliittymä
+    /// </summary>
+    private bool CheckGameState(GameState gameState)
+    {
+        if (gameState == GameState.PlayerWin)
+        {
+            TBInfo.Text = "Voitit pelin!";
+            return true;
+        }
+        else if (gameState == GameState.ComputerWin)
+        {
+            TBInfo.Foreground = Brushes.Yellow;
+            TBInfo.Text = "Hävisit!";
+            return true;
+        }
+        else if (gameState == GameState.Draw)
+        {
+            TBInfo.Text = "Tasapeli!";
+            return true;
+        }
+        return false;
     }
 }

@@ -50,6 +50,22 @@ public class Board
     }
 
     /// <summary>
+    /// Metodi käsittelee sekä pelilaudan päivityksen että pelitilan tarkistuksen
+    /// </summary>
+    /// <param name="column"></param>
+    /// <param name="player"></param>
+    /// <returns></returns>
+    public GameState MakeMove(int column, BoardCell player)
+    {
+        var gameState = UpdateBoard(column, player);
+        if (gameState == GameState.Continue)
+        {
+            gameState = GetGameState(player); // Tarkistetaan, jos peli on päättynyt
+        }
+        return gameState;
+    }
+
+    /// <summary>
     /// Tarkistetaan vapaat sarakkeet ja palautetaan indeksit
     /// Jos palauttaa tyhjän listan, lauta on täynnä ja peli pelattu
     /// </summary>

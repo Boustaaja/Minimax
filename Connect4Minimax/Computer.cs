@@ -194,4 +194,21 @@ public class Computer
 
         return (bestScore, bestColumn);
     }
+
+    /// <summary>
+    /// Haetaan tekoälyn siirto ja palautetaan se käyttöliittymälle
+    /// </summary>
+    /// <param name="gameBoard"></param>
+    /// <returns></returns>
+    public async Task<int> GetAiMove(Board gameBoard)
+    {
+        var freeColumns = gameBoard.GetFreeColumns();
+        if (freeColumns.Count > 0)
+        {
+            //Minimax valitaksesi parhaan tekoälyliikkeen
+            var (score, bestColumn) = MinimaxAndAlphaBeta(gameBoard, 5, true, int.MinValue, int.MaxValue);
+            return bestColumn;
+        }
+        return -1;
+    }
 }
