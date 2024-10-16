@@ -2,15 +2,19 @@ namespace Connect4Minimax;
 
 public class Computer
 {
+
     /// <summary>
-    /// Menetelmä tietyn pelaajan pelikentän nykyisen tilan arvioimiseksi
+    /// Metodi tietyn pelaajan pelikentän nykyisen tilan arvioimiseksi
     /// Palauttaa arvion pelimerkkien sijainnista laudalla
     /// </summary>
+    /// <param name="player">Pelilaudan solu, joka voi olla pelaajan tai tekoälyn hallinnassa tai tyhjä</param>
+    /// <param name="gameBoard">Pelilautaa kuvaava array</param>
+    /// <returns></returns>
     public int EvaluateBoard(BoardCell player, BoardCell[,] gameBoard)
     {
         int score = 0;
 
-        // arvioi kaikki vaakaviivat
+        // Tarkastaa kaikki vaakarivit
         for (int row = 0; row < gameBoard.GetLength(0); row++)
         {
             for (int col = 0; col < 4; col++)
@@ -19,7 +23,7 @@ public class Computer
             }
         }
 
-        // kaikkien pystysuorien viivojen arviointi
+        // Tarkastaa kaikki pystysuorat sarakkeet
         for (int col = 0; col < gameBoard.GetLength(1); col++)
         {
             for (int row = 0; row < 3; row++)
@@ -28,7 +32,7 @@ public class Computer
             }
         }
 
-        //avioi diagonaaalisia viivoja vasemmalta oikealle
+        // Tarkastaa diagonaaliset linjat vasemmalta oikealle
         for (int row = 0; row < 3; row++)
         {
             for (int col = 0; col < 4; col++)
@@ -37,7 +41,7 @@ public class Computer
             }
         }
 
-        // arvioi kaikki digonaaliset viivat oikealta vasemmalle
+        // Tarkastaa diagonaaliset linjat oikealta vasemmalle
         for (int row = 0; row < 3; row++)
         {
             for (int col = 3; col < 7; col++)
@@ -49,9 +53,17 @@ public class Computer
         return score;
     }
 
-    // <summary>
-    // arvioi neljän solun rivin (pysty, vaaka tai diagonaalinen)
-    //</summary>
+
+    /// <summary>
+    /// arvioi neljän solun rivin (pysty, vaaka tai diagonaalinen)
+    /// </summary>
+    /// <param name="player">Pelilaudan solu, joka voi olla pelaajan tai tekoälyn hallinnassa tai tyhjä</param>
+    /// <param name="gameBoard">Pelilautaa kuvaava array</param>
+    /// <param name="row"></param>
+    /// <param name="col"></param>
+    /// <param name="deltaRow"></param>
+    /// <param name="deltaCol"></param>
+    /// <returns></returns>
     private int EvaluateLine(BoardCell player, BoardCell[,] gameBoard, int row, int col, int deltaRow, int deltaCol)
     {
         int playerCount = 0, computerCount = 0, emptyCount = 0;
@@ -60,13 +72,13 @@ public class Computer
         {
             BoardCell cell = gameBoard[row + i * deltaRow, col + i * deltaCol];
 
-            //jos solu kuuluu pelaajalle, lisää pelaajalaskuria
-            if (cell == player)
+            // Jos solu kuuluu ihmispelaajalle, lisätään pelaajalaskuria
+            if (cell == BoardCell.Player)
             {
                 playerCount++;
             }
-            // ojs se kuuluu vastustajalle, lisäämme vastustajan laskuria
-            else if (cell == (player == BoardCell.Computer ? BoardCell.Player : BoardCell.Computer))
+            // Jos solu kuuluu tekoälylle, lisätään computer-laskuria
+            else if (cell == BoardCell.Computer)
             {
                 computerCount++;
             }
@@ -76,22 +88,22 @@ public class Computer
             }
         }
 
-        // jos vastustajalla on kolme peräkkäistä pelinappulaa ja yksi tyhjä paikka, täytyy estää se
-        if (computerCount == 3 && emptyCount == 1) 
+        // jos ihmispelaajalla on kolme peräkkäistä pelinappulaa ja yksi tyhjä paikka, täytyy estää se
+        if (playerCount == 3 && emptyCount == 1) 
         {
             return -200; //kriittinen uhka
         }
-        // pelaajan rivi, jossa on 3 nappulaa ja 1 tyhjä paikka, on loistava yhdistelmä voittoon
-        if (playerCount == 3 && emptyCount == 1)
+        // Tekoälyn rivi, jossa on 3 nappulaa ja 1 tyhjä paikka, on loistava yhdistelmä voittoon
+        if (computerCount == 3 && emptyCount == 1)
         {
             return 100; //  voiton prioriteetti
         }
-        //pelaajan rivi, jossa on 2 nappulaa ja 2 tyhjää paikkaa, on mahdollinen yhdistelmä
+        // Tekoälyn rivi, jossa on 2 nappulaa ja 2 tyhjää paikkaa, on mahdollinen yhdistelmä
         else if (computerCount == 2 && emptyCount == 2)
         {
             return 5; 
         }
-        //vastustajan estäminen, jos hänellä on 2 nappulaa peräkkäin
+        // Ihmispelaajan estäminen, jos hänellä on 2 nappulaa peräkkäin
         if (playerCount == 2 && emptyCount == 2)
         {
             return -5; //   yritys estää vastustajan yhdistelmä
@@ -100,6 +112,7 @@ public class Computer
         return 0;
     }
 
+    
     /// <summary>
     /// Minimax-algoritmi Alpha-Beta-karsinnalla.
     /// Määrittää parhaan mahdollisen siirron tietokoneelle.
@@ -167,7 +180,7 @@ public class Computer
             }
         }
 
-        else // Jos se on pelaajan siirto
+        else // Jos ihmispelaajan vuoro
         {
             bestScore = int.MaxValue; //alustetaan minimiarvo mahdollisimman suureksi.
             foreach (int column in freeColumns)
@@ -194,18 +207,19 @@ public class Computer
 
         return (bestScore, bestColumn);
     }
+    
 
     /// <summary>
     /// Haetaan tekoälyn siirto ja palautetaan se käyttöliittymälle
     /// </summary>
-    /// <param name="gameBoard"></param>
+    /// <param name="gameBoard">Board-luokka, joka sisältää tiedot pelilaudan senhetkisestä tilasta</param>
     /// <returns></returns>
     public async Task<int> GetAiMove(Board gameBoard)
     {
         var freeColumns = gameBoard.GetFreeColumns();
         if (freeColumns.Count > 0)
         {
-            //Minimax valitaksesi parhaan tekoälyliikkeen
+            //Minimax valitsee tekoälylle parhaan siirron
             var (score, bestColumn) = MinimaxAndAlphaBeta(gameBoard, 5, true, int.MinValue, int.MaxValue);
             return bestColumn;
         }

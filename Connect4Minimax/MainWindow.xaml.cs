@@ -170,7 +170,7 @@ public partial class MainWindow : Window
         return null;
     }
     /// <summary>
-    /// Hankitaan tekoälyn siirto computer-luokasta
+    /// Haetaan tekoälyn siirto Computer-luokasta
     /// </summary>
     /// <returns></returns>
     private async Task AiMove()

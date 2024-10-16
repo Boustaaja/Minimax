@@ -7,11 +7,11 @@ public enum BoardCell {
 }
 
 public enum GameState {
-    Continue = 0, // Defualt, peli vielä käynnissä
-    PlayerWin = 1, // Pelaaja voitti
-    ComputerWin = 2, // Tietokone voitti
+    Continue = 0, // Default, peli vielä käynnissä
+    PlayerWin = 1, // Ihmispelaajan voitto
+    ComputerWin = 2, // Tietokoneen voitto
     Draw = 3, // Tasapeli
-    InvalidMove = 4, // Huono siirto
+    InvalidMove = 4, // Laiton siirto
 }
 
 
