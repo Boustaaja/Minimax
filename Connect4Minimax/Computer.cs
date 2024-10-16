@@ -33,7 +33,7 @@ public class Computer
         {
             for (int col = 0; col < 4; col++)
             {
-                score = EvaluateLine(player, gameBoard, row, col, 1, 1);
+                score += EvaluateLine(player, gameBoard, row, col, 1, 1);
             }
         }
 
@@ -54,7 +54,7 @@ public class Computer
     //</summary>
     private int EvaluateLine(BoardCell player, BoardCell[,] gameBoard, int row, int col, int deltaRow, int deltaCol)
     {
-        int playerCount = 0, opponentCount = 0, emptyCount = 0;
+        int playerCount = 0, computerCount = 0, emptyCount = 0;
 
         for (int i = 0; i < 4; i++)
         {
@@ -68,7 +68,7 @@ public class Computer
             // ojs se kuuluu vastustajalle, lisäämme vastustajan laskuria
             else if (cell == (player == BoardCell.Computer ? BoardCell.Player : BoardCell.Computer))
             {
-                opponentCount++;
+                computerCount++;
             }
             else
             {
@@ -77,7 +77,7 @@ public class Computer
         }
 
         // jos vastustajalla on kolme peräkkäistä pelinappulaa ja yksi tyhjä paikka, täytyy estää se
-        if (opponentCount == 3 && emptyCount == 1) 
+        if (computerCount == 3 && emptyCount == 1) 
         {
             return -200; //kriittinen uhka
         }
@@ -87,7 +87,7 @@ public class Computer
             return 100; //  voiton prioriteetti
         }
         //pelaajan rivi, jossa on 2 nappulaa ja 2 tyhjää paikkaa, on mahdollinen yhdistelmä
-        else if (playerCount == 2 && emptyCount == 2)
+        else if (computerCount == 2 && emptyCount == 2)
         {
             return 5; 
         }
