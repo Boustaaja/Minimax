@@ -154,10 +154,10 @@ public class Computer
         int bestScore;
         int bestColumn = -1;
 
-        if (isMaximizing) //js se on tietokoneen liike
+        if (isMaximizing) //jos se on tietokoneen liike
         {
             bestScore = int.MinValue; // alustetaan maksimiarvo mahdollisimman pieneksi
-            foreach (int column in freeColumns) //käy läpi ilmaiset sarakkeet
+            foreach (int column in freeColumns) //käy läpi vapaat sarakkeet
             {
                 Board newBoard = board.Clone();
                 newBoard.UpdateBoard(column, BoardCell.Computer);
@@ -190,7 +190,7 @@ public class Computer
 
                 // //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (tietokoneen  siirto)
                 int score = MinimaxAndAlphaBeta(newBoard, depth - 1, true, alpha, beta).score;
-                if (score < bestScore) //js nykyinen siirto antaa huonoimman tuloksen tietokoneelle, päivitetään minimiarvo
+                if (score < bestScore) //jos nykyinen siirto antaa huonoimman tuloksen tietokoneelle, päivitetään minimiarvo
                 {
                     bestScore = score;
                     bestColumn = column;
