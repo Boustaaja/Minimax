@@ -5,7 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:Connect4Minimax"
         mc:Ignorable="d"
-        Title="CONNECT-4" Height="880" Width="780">
+        Title="CONNECT-4" Height="880" Width="780" WindowStartupLocation="CenterScreen">
     <Grid Background="Black">
         <Grid Height="600" Width="700" x:Name="Gameboard" Background="#FF1065C4">
             <Grid.ColumnDefinitions>
