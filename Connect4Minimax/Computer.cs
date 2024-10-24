@@ -142,7 +142,7 @@ public class Computer
         if (isMaximizing) // jos se on tietokoneen liike
         {
             bestScore = int.MinValue; // alustetaan maksimiarvo mahdollisimman pieneksi
-            foreach (int column in freeColumns) //käy läpi ilmaiset sarakkeet
+            foreach (int column in freeColumns) //käy läpi vapaat sarakkeet
             {
                 Board newBoard = board.Clone();
                 newBoard.UpdateBoard(column, BoardCell.Computer);

@@ -220,6 +220,7 @@ public partial class MainWindow : Window
     {
         TBTurn.Foreground = Brushes.Coral;
         TBTurn.Text = youText;
+        TBInfo.Foreground = Brushes.Coral;
         TBInfo.Text = yourInfo;
     }
     /// <summary>
