@@ -2,6 +2,14 @@ namespace Connect4Minimax;
 
 public class Computer
 {
+    private const int MAX_DEPTH = 6;
+    private const double WIN_LOSE_SCORE = 1000.0;
+
+    // Pistepainoarvot molemmille pelaajille
+    private double[] computerWeights = {0.5, 3.0, 9.0};
+    private double[] playerWeights = {-0.5, -2.0, -40.0};
+
+    private int pieceCount = 1; // Montako siirtoa on tehty (heittää yhellä jos tekoäly alottaa, ei mitään väliä)
 
     /// <summary>
     /// Metodi tietyn pelaajan pelikentän nykyisen tilan arvioimiseksi
@@ -10,16 +18,16 @@ public class Computer
     /// <param name="player">Pelilaudan solu, joka voi olla pelaajan tai tekoälyn hallinnassa tai tyhjä</param>
     /// <param name="gameBoard">Pelilautaa kuvaava array</param>
     /// <returns></returns>
-    public int EvaluateBoard(BoardCell player, BoardCell[,] gameBoard)
+    public double EvaluateBoard(BoardCell[,] gameBoard)
     {
-        int score = 0;
+        double score = 0;
 
         // Tarkastaa kaikki vaakarivit
         for (int row = 0; row < gameBoard.GetLength(0); row++)
         {
             for (int col = 0; col < 4; col++)
             {
-                score += EvaluateLine(player, gameBoard, row, col, 0, 1);
+                score += EvaluateLine(gameBoard, row, col, 0, 1);
             }
         }
 
@@ -28,7 +36,7 @@ public class Computer
         {
             for (int row = 0; row < 3; row++)
             {
-                score += EvaluateLine(player, gameBoard, row, col, 1, 0);
+                score += EvaluateLine(gameBoard, row, col, 1, 0);
             }
         }
 
@@ -37,7 +45,7 @@ public class Computer
         {
             for (int col = 0; col < 4; col++)
             {
-                score += EvaluateLine(player, gameBoard, row, col, 1, 1);
+                score += EvaluateLine(gameBoard, row, col, 1, 1);
             }
         }
 
@@ -46,11 +54,11 @@ public class Computer
         {
             for (int col = 3; col < 7; col++)
             {
-                score += EvaluateLine(player, gameBoard, row, col, 1, -1);
+                score += EvaluateLine(gameBoard, row, col, 1, -1);
             }
         }
 
-        return score;
+        return score / pieceCount;
     }
 
 
@@ -64,52 +72,34 @@ public class Computer
     /// <param name="deltaRow"></param>
     /// <param name="deltaCol"></param>
     /// <returns></returns>
-    private int EvaluateLine(BoardCell player, BoardCell[,] gameBoard, int row, int col, int deltaRow, int deltaCol)
+    private double EvaluateLine(BoardCell[,] gameBoard, int row, int col, int deltaRow, int deltaCol)
     {
-        int playerCount = 0, computerCount = 0, emptyCount = 0;
+        // https://www.deepexploration.org/blog/minimax-algorithm-for-connect-4
+
+        int playerCount = 0, computerCount = 0;
+        double finalScore = 0.0;
 
         for (int i = 0; i < 4; i++)
         {
             BoardCell cell = gameBoard[row + i * deltaRow, col + i * deltaCol];
 
-            // Jos solu kuuluu ihmispelaajalle, lisätään pelaajalaskuria
-            if (cell == BoardCell.Player)
-            {
-                playerCount++;
-            }
             // Jos solu kuuluu tekoälylle, lisätään computer-laskuria
-            else if (cell == BoardCell.Computer)
+            if (cell == BoardCell.Computer)
             {
+                finalScore += computerWeights[computerCount];
                 computerCount++;
             }
-            else
+            // Jos solu kuuluu ihmispelaajalle, lisätään pelaajalaskuria
+            else if (cell == BoardCell.Player)
             {
-                emptyCount++; //jos solu on tyhjä, lisää tyhjän laskurin määrää
+                // Jostain syystä tässä tapahtuu virhe, kun painoarvoista on vaan 3 elementtiä
+                // Vaikka teoriassa sen ei pitäs olla mahollista, koska Minimaxissa tarkistetaan voitto ennen tätä
+                finalScore += playerWeights[Math.Min(playerCount, 2)];
+                playerCount++;
             }
         }
 
-        // jos ihmispelaajalla on kolme peräkkäistä pelinappulaa ja yksi tyhjä paikka, täytyy estää se
-        if (playerCount == 3 && emptyCount == 1) 
-        {
-            return -200; //kriittinen uhka
-        }
-        // Tekoälyn rivi, jossa on 3 nappulaa ja 1 tyhjä paikka, on loistava yhdistelmä voittoon
-        if (computerCount == 3 && emptyCount == 1)
-        {
-            return 100; //  voiton prioriteetti
-        }
-        // Tekoälyn rivi, jossa on 2 nappulaa ja 2 tyhjää paikkaa, on mahdollinen yhdistelmä
-        else if (computerCount == 2 && emptyCount == 2)
-        {
-            return 5; 
-        }
-        // Ihmispelaajan estäminen, jos hänellä on 2 nappulaa peräkkäin
-        if (playerCount == 2 && emptyCount == 2)
-        {
-            return -5; //   yritys estää vastustajan yhdistelmä
-        }
-        // rivi ei muodosta uhkaa tai hyötyä
-        return 0;
+        return finalScore;
     }
 
     
@@ -121,40 +111,35 @@ public class Computer
     /// <param name="alpha">Paras arvo, jonka maksimoiva osapuoli voi taata nykyisellä tasolla tai korkeammalla.</param>
     ///<param name="beta">Paras arvo, jonka minimoiva osapuoli voi taata nykyisellä tasolla tai korkeammalla.</param>
 
-    public (int score, int column) MinimaxAndAlphaBeta(Board board, int depth, bool isMaximizing, int alpha, int beta)
+    public (double score, int column) MinimaxAndAlphaBeta(Board board, int depth, bool isMaximizing, double alpha, double beta)
     {
         // pelin nykyinen tila tietokoneelle
         GameState state = board.GetGameState(BoardCell.Computer);
+        double lengthWeight = (MAX_DEPTH - depth) / (double)MAX_DEPTH; // Suositaan nopeita voittoja ja hitaita häviöitä
 
         //jos tietokone voittaa, palauta korkein pistemäärä ja -1 siirrosta
         if (state == GameState.ComputerWin)
         {
-            return (1000, -1);
-        }
-
-        // Jos pelaaja voittaa, palauta alhainen pistemäärä ja -1 siirrosta
-        if (state == GameState.PlayerWin)
+            return (WIN_LOSE_SCORE - 0.25 * WIN_LOSE_SCORE * lengthWeight, -1);
+        } else if (state == GameState.PlayerWin)
         {
-            return (-1000, -1);
-        }
-
-        //jos on tasapeli tai hakusyvyys saavuttaa 0, palauta laudan pisteet
-        if (state == GameState.Draw || depth == 0)
+            // Jos pelaaja voittaa, palauta alhainen pistemäärä ja -1 siirrosta
+            return (-WIN_LOSE_SCORE + 0.25 * WIN_LOSE_SCORE * lengthWeight, -1);
+        } else if (state == GameState.Draw || depth <= 0)
         {
-            return (EvaluateBoard(BoardCell.Computer, board.GetBoard()), -1);
+            //jos on tasapeli tai hakusyvyys saavuttaa 0, palauta laudan pisteet
+            double evaluatedScore = EvaluateBoard(board.GetBoard());
+            evaluatedScore -= 0.25 * evaluatedScore * lengthWeight;
+            return (evaluatedScore, -1);
         }
 
         List<int> freeColumns = board.GetFreeColumns(); //luettelo ilmaisista sarakkeista
-        if (freeColumns.Count == 0) //jos vapaita sarakkeita ei ole, palautetaan - tasapeli.
-        {
-            return (0, -1);
-        }
 
         //  muuttujan alustaminen laskennan parantamiseksi
-        int bestScore;
+        double bestScore;
         int bestColumn = -1;
 
-        if (isMaximizing) //js se on tietokoneen liike
+        if (isMaximizing) // jos se on tietokoneen liike
         {
             bestScore = int.MinValue; // alustetaan maksimiarvo mahdollisimman pieneksi
             foreach (int column in freeColumns) //käy läpi ilmaiset sarakkeet
@@ -163,7 +148,7 @@ public class Computer
                 newBoard.UpdateBoard(column, BoardCell.Computer);
 
                 //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (pelaajan siirto)
-                int score = MinimaxAndAlphaBeta(newBoard, depth - 1, false, alpha, beta).score;
+                double score = MinimaxAndAlphaBeta(newBoard, depth - 1, false, alpha, beta).score;
                 /// jos nykyinen siirto antaa paremman tuloksen, päivitetään paras tulos ja sarake
                 if (score > bestScore)
                 {
@@ -189,8 +174,8 @@ public class Computer
                 newBoard.UpdateBoard(column, BoardCell.Player);
 
                 // //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (tietokoneen  siirto)
-                int score = MinimaxAndAlphaBeta(newBoard, depth - 1, true, alpha, beta).score;
-                if (score < bestScore) //js nykyinen siirto antaa huonoimman tuloksen tietokoneelle, päivitetään minimiarvo
+                double score = MinimaxAndAlphaBeta(newBoard, depth - 1, true, alpha, beta).score;
+                if (score < bestScore) // jos nykyinen siirto antaa huonoimman tuloksen tietokoneelle, päivitetään minimiarvo
                 {
                     bestScore = score;
                     bestColumn = column;
@@ -216,11 +201,12 @@ public class Computer
     /// <returns></returns>
     public async Task<int> GetAiMove(Board gameBoard)
     {
+        pieceCount += 2; // Sinäänsä ei pidä ihan paikkaansa, mutta "noin" arvio on ihan ok (nopeuttahan tässä haetaan)
         var freeColumns = gameBoard.GetFreeColumns();
         if (freeColumns.Count > 0)
         {
             //Minimax valitsee tekoälylle parhaan siirron
-            var (score, bestColumn) = MinimaxAndAlphaBeta(gameBoard, 5, true, int.MinValue, int.MaxValue);
+            var (score, bestColumn) = MinimaxAndAlphaBeta(gameBoard, MAX_DEPTH, true, int.MinValue, int.MaxValue);
             return bestColumn;
         }
         return -1;
