@@ -276,20 +276,20 @@ public partial class MainWindow : Window
     {
         if (gameState == GameState.PlayerWin)
         {
-            TBInfo.Text = "Voitit pelin!";
+            TBTurn.Text = "Voitit pelin!";
             NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
         else if (gameState == GameState.ComputerWin)
         {
             TBInfo.Foreground = Brushes.Yellow;
-            TBInfo.Text = "Hävisit!";
+            TBTurn.Text = "Hävisit!";
             NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
         else if (gameState == GameState.Draw)
         {
-            TBInfo.Text = "Tasapeli!";
+            TBTurn.Text = "Tasapeli!";
             NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
