@@ -278,18 +278,21 @@ public partial class MainWindow : Window
         {
             TBTurn.Text = "Voitit pelin!";
             NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
+            TBInfo.Text = "Aloita uusi peli painikkeesta";
             return true;
         }
         else if (gameState == GameState.ComputerWin)
         {
             TBInfo.Foreground = Brushes.Yellow;
             TBTurn.Text = "Hävisit!";
+            TBInfo.Text = "Aloita uusi peli painikkeesta";
             NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
         else if (gameState == GameState.Draw)
         {
             TBTurn.Text = "Tasapeli!";
+            TBInfo.Text = "Aloita uusi peli painikkeesta";
             NewGame.Visibility = Visibility.Visible; // Näytetään "Uusi peli" -nappi
             return true;
         }
