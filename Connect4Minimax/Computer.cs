@@ -7,7 +7,7 @@ public class Computer
 
     // Pistepainoarvot molemmille pelaajille
     private double[] computerWeights = {0.5, 3.0, 9.0};
-    private double[] playerWeights = {-0.5, -2.0, -40.0};
+    private double[] playerWeights = {-0.5, -2.0, -100.0};
 
     private int pieceCount = 1; // Montako siirtoa on tehty (heittää yhellä jos tekoäly alottaa, ei mitään väliä)
 
@@ -146,6 +146,12 @@ public class Computer
             {
                 Board newBoard = board.Clone();
                 newBoard.UpdateBoard(column, BoardCell.Computer);
+
+                // Jos uusi pelilauta johtaa pelaajan voittoon, estetään tämä siirto välittömästi
+                if (newBoard.GetGameState(BoardCell.Player) == GameState.PlayerWin)
+                {
+                    return (-WIN_LOSE_SCORE / 2, column); //palautetaan estävä siirto korkealla prioriteetilla
+                }
 
                 //kutsutaan rekursiivisesti Minimax seuraavalle siirrolle (pelaajan siirto)
                 double score = MinimaxAndAlphaBeta(newBoard, depth - 1, false, alpha, beta).score;
