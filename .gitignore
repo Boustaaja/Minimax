@@ -1,3 +1,6 @@
-Connect4Minimax/bin
-Connect4Minimax/obj
-.vs
+bin/
+obj/
+*.user
+*.suo
+*.log
+*.vs/

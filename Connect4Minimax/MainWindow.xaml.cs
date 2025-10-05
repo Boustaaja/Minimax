@@ -171,6 +171,7 @@ public partial class MainWindow : Window
             // Vaihdetaan vuoro tekoälylle
             yourTurn = false;
             SetAITurnUI();
+            await Task.Delay(800);
             await AiMove(); // Huomioidaan asynkroninen kutsu
         }
     }
@@ -228,6 +229,7 @@ public partial class MainWindow : Window
     /// </summary>
     private void SetAITurnUI()
     {
+        
         TBTurn.Foreground = Brushes.Yellow;
         TBTurn.Text = aiText;
         TBInfo.Text = "";
